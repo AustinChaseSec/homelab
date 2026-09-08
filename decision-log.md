@@ -12,6 +12,42 @@ Format:
 **Status:** decided / implemented / revisited / superseded.
 ```
 
+## 2026-09-03: Jellyfin storage on internal NVMe over external USB drive
+
+**Decision:** Store media on a folder on the internal NVMe rather than an external SSD. **Why:** The reclaimed drive was a 3.5" desktop SATA drive without USB interface so it doesn't meet the needs of the easy access low power server. Currently only Audiobooks are stored so internal media will be sufficient. **Risk accepted:** Media shares the boot drive and could quickly take up all the allotted space if the library grows.
+
+**Status:** Implemented
+
+## 2026-09-03: Bind mount for container media access (not storage inside the container)
+
+**Decision:** Store media in a host folder (/srv/media) bind-mounted into the Jellyfin container, rather than on the container's own disk. **Why:** Keeps media independent of the container so the container stays disposable and data survives a rebuild. **Risk accepted:** Unprivileged LXC UID mapping requires host folder ownership set to 100000 for the container to read it, if permissions are changed access breaks.
+
+**Status:** Implemented and verified
+
+## 2026-09-03: Password-protected SMB share with dedicated least-privilege user
+
+**Decision:** Share the media folder over SMB using a dedicated 'media' user requiring no login shell or home directory. Preferable to a guest share or the root account. **Why:** Practicing least privilege, leaked share credentials grant access to the media folder only, no system access. **Risk accepted:** More setup than a guest share for improved security, adds credentials that need to be managed.
+
+**Status:** Implemented and verified
+
+## 2026-09-03: Grant TUN device to unprivileged container rather than making it privileged
+
+**Decision:** To run Tailscale inside the Jellyfin LXC, granted access to the specific /dev/net/tun device via two config lines rather than converting the container to privileged. **Why:** Allows remote VPN access while preserving the container's unprivileged status. **Risk accepted:** Adds device passthrough lines to the container config that must be carried forward on rebuild.
+
+**Status:** Implemented and verified
+
+## 2026-09-03: Tailscale per-container for remote service access
+
+**Decision:** Install Tailscale inside the Jellyfin container rather than reaching it via host subnet routing. **Why:** Lets the service be reached and ACL'd individually, and avoids enabling host-level subnet routing. Future proofs adding more individuals to the Tailscale network while limiting their access to specific services. **Risk accepted:** Each service running its own Tailscale instance is more nodes to manage as the lab grows.
+
+**Status:** Implemented and verified
+
+## 2026-09-03: UPnP/automatic port mapping disabled in Jellyfin
+
+**Decision:** Left Jellyfin's automatic port-mapping off allowing only remote access via Tailscale. **Why:** UPnP would open a public inbound port on the gateway jeopardizing security. Decision was made to keep all remote access on the encrypted mesh. **Risk accepted:** No public access to Jellyfin barring addition to the tailscale mesh.
+
+**Status:** Implemented
+
 ## 2026-08-31: Lock Down IPSet
 
 **Decision:** Set Kali LAN ip and Kali Tailscale IP to the only ones on the allowed list for system hardening **Why:** Protects from lateral movement to the server if anyone gets on the LAN after the NAT has been removed for the bridge in phase 2 **Risk accepted:** Only one computer is able to get access currently, if it's locked out I will have to connect a monitor to the server to configure
