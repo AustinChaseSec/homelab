@@ -1,0 +1,6 @@
+# draw.io autosave backups
+.$*.bkp
+*.drawio.bkp
+
+# personal working notes (not published)
+deferred.md

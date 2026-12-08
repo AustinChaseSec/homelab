@@ -1,0 +1,27 @@
+%% As-built topology after the Phase 2 cutover (2026-11-09): gateway left in router mode, split NAT
+flowchart TB
+    INET["Internet"] --> GW["Residential gateway<br/>router mode: NAT · DHCP · Wi-Fi"]
+    GW -- "Wi-Fi" --> HOME["Personal / household devices<br/>(not behind OPNsense)"]
+    GW -- "uplink" --> SW["Managed switch"]
+
+    SW -- "single NIC: WAN + VLAN trunk" --- PVE
+
+    subgraph PVE["Proxmox VE host"]
+        OPN["OPNsense VM<br/>router · firewall · DNS"]
+        JF["Jellyfin LXC<br/>VLAN 20 · servers"]
+        MGMT["Host management<br/>VLAN 10 · management"]
+    end
+
+    SW -- "VLANs 20 + 30" --> AP["Project Wi-Fi"]
+    AP -- "VLAN 30 · trusted" --> TRUST["Laptop, PC"]
+    AP -- "VLAN 20 · servers" --> FTV["Fire TV<br/>(Jellyfin client)"]
+
+    IOT["VLAN 40 · IoT<br/>(defined, not yet populated)"]
+    LAB["VLAN 50 · lab, isolated<br/>(defined, not yet populated)"]
+    OPN -.- IOT
+    OPN -.- LAB
+
+    PVE -- "tailnet" --> TS["Tailscale mesh"]
+    ADMIN["Admin workstation"] -- "tailnet" --> TS
+    PHONE["Phone"] -- "tailnet" --> TS
+

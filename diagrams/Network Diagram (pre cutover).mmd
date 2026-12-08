@@ -1,0 +1,12 @@
+%% Topology before the Phase 2 cutover: flat LAN behind the residential gateway
+flowchart TB
+    subgraph s1["Proxmox VE host"]
+        n3["Jellyfin LXC"]
+    end
+    n1["Internet"] --> n2["Residential gateway<br>NAT · DHCP · Wi-Fi"]
+    n2 -- LAN --> s1 & n6["Admin workstation"]
+    n2 -- WiFi --> n5["End systems<br>(phone, PC, laptop)"]
+    s1 -- Tailnet --> n4["Tailscale mesh"]
+    n6 -- Tailnet --> n4
+    n7["Phone"] -- Tailnet --> n4
+
